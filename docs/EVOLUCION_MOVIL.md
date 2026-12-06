@@ -1,0 +1,150 @@
+# Evolución móvil y consulta de recuerdos
+
+## Estado y alcance
+
+Este documento define el objetivo y las decisiones acordadas para una nueva experiencia móvil de GeoLúpulus. Es el contrato funcional de referencia para el desarrollo en curso.
+
+### Objetivos
+
+- Mantener intacta la vista web actual en escritorio.
+- En un móvil, mostrar automáticamente una experiencia adaptada a móvil con las mismas estadísticas y datos de asistencia que la web actual.
+- Añadir una pantalla móvil de consulta de recuerdos, abierta mediante un parámetro de URL, para buscar un equipo y consultar sus asistencias y las fechas en que recibió recuerdos.
+- Mantener todo el mantenimiento de datos en Google Sheets. La web nueva será de solo lectura.
+
+### Fuera de alcance
+
+- No rediseñar ni cambiar el comportamiento de escritorio.
+- No registrar ni editar entregas desde la web.
+- No añadir autenticación ni presentar el parámetro de URL como una medida de seguridad.
+- No cambiar la fuente de asistencia ni deducir asistencias a partir de estadísticas agregadas.
+
+## Situación actual comprobada en el código
+
+- La aplicación es React 18 con Vite y Tailwind; el punto de entrada renderiza `src/App.jsx`.
+- `src/App.jsx` contiene la vista actual: filtros por año, organizador y equipo asistente, tarjetas de resumen, mapa de actividad, ranking, datos por organizador y listado de eventos.
+- `src/hooks/useEventData.js` lee dos CSV publicados de Google Sheets, definidos en `src/utils/constants.js`.
+- El CSV de asistencias se transforma en pares lógicos `eventId` y `attendee`. El nombre del equipo se utiliza para filtrar los eventos en los que aparece.
+- `src/utils/parseCSV.js` interpreta la primera fila como cabeceras; los nombres de columna aceptados se resuelven en `useEventData.js`.
+- La aplicación no tiene ahora un canal de escritura a Google Sheets. La solución acordada sigue siendo solo lectura.
+
+Antes de programar, el agente debe comprobar las cabeceras y los datos reales de las hojas disponibles para el proyecto. El código confirma los campos que intenta leer, pero no demuestra que todos los datos históricos estén completos, que las filas estén libres de duplicados ni que las hojas de lectura estén publicadas correctamente.
+
+## Experiencia y navegación
+
+### Vista de escritorio
+
+La vista de escritorio existente debe permanecer sin cambios funcionales ni visuales intencionados. La nueva lógica debe integrarse sin alterar el renderizado de escritorio, sus filtros o sus gráficos.
+
+### Vista móvil pública
+
+La selección se hará automáticamente por el viewport/CSS, no por el agente de usuario ni por una preferencia persistida. En móvil se conservará la finalidad de la página: consultar las mismas estadísticas y eventos.
+
+Propuesta de organización móvil, pendiente de validación visual durante la implementación:
+
+1. **Resumen**: cifras principales y acceso visible a las secciones.
+2. **Eventos**: filtros compactos, búsqueda/navegación por resultados y tarjetas de evento legibles y fáciles de tocar.
+3. **Estadísticas**: mapa de actividad, ranking y desglose de organizadores, adaptados a ancho móvil y sin exigir desplazamiento horizontal para leer la información esencial.
+
+Usar navegación móvil persistente (por ejemplo, barra inferior) solo si la implementación conserva espacio útil, accesibilidad y una jerarquía clara. Evitar comprimir los gráficos actuales hasta volverlos ilegibles; se puede reorganizar o plegar contenido siempre que siga disponible.
+
+Filtros, estados de carga, error y reintento deben seguir siendo utilizables con tacto. Las listas extensas deben ofrecer resultados progresivos o una navegación equivalente, sin bloquear la página completa.
+
+### Pantalla de recuerdos
+
+Se abrirá en móvil por un parámetro de URL estable, propuesto como `?modo=recuerdos`. El valor puede ajustarse antes de implementar si el equipo decide usar otro formato, pero debe documentarse y mantenerse estable una vez publicado.
+
+Flujo:
+
+1. Mostrar un campo de búsqueda de equipo al entrar.
+2. Permitir buscar por nombre de equipo, sin distinguir mayúsculas/minúsculas y tolerando espacios exteriores.
+3. Mostrar coincidencias mientras se escribe; nombres exactos y únicos son la identidad de negocio asumida.
+4. Al elegir un equipo, mostrar su nombre, el número de asistencias históricas calculado desde el CSV de asistencias y el historial de recuerdos con sus fechas de entrega.
+5. Si no hay coincidencias, mostrar un estado vacío claro. Si falta el equipo en la tabla de recuerdos, mostrar que no hay entregas registradas, sin confundirlo con un fallo de carga.
+6. Mostrar estados de carga y error por separado para los CSV de estadísticas/asistencias y la tabla de recuerdos; ofrecer reintento.
+7. Ofrecer un control claro para borrar la búsqueda/volver a buscar otro equipo.
+
+La pantalla es de consulta. No debe mostrar controles que parezcan guardar, marcar como entregado o editar datos.
+
+### Acceso y privacidad
+
+El parámetro es únicamente una ruta cómoda a la pantalla. No es un secreto ni una autorización: aparece en el historial, puede compartirse y no impide que otra persona abra la vista. No poner credenciales ni datos sensibles en el parámetro. La tabla de recuerdos solo debe contener información que el propietario acepte publicar a los visitantes de la aplicación.
+
+## Modelo de datos en Google Sheets
+
+Se recomienda mantener la hoja actual de asistencias y añadir una hoja separada de recuerdos. Evitar una sola columna numérica de “nivel entregado”: puede ocultar un hito pendiente o una entrega omitida. Una fecha por hito mantiene la trazabilidad y representa de forma inequívoca que la entrega está registrada.
+
+### Asistencias (fuente existente)
+
+Una fila representa la asistencia de un equipo a un evento:
+
+| Campo lógico | Cabeceras que el código actual acepta |
+| --- | --- |
+| Identificador de evento | `event`, `eventid`, `codi` |
+| Nombre único del equipo | `equip`, `attendee`, `user` |
+
+Para el conteo, contar pares únicos `(identificador de evento, nombre de equipo)`. Ignorar filas incompletas y duplicados del mismo par. La regla coincide con “una asistencia de un equipo a un evento”; validar esta suposición contra los datos reales antes de implementar. Los nombres de equipo se comparan sin diferencias de mayúsculas/minúsculas y con espacios exteriores recortados, conservando el nombre original para mostrarlo.
+
+### Recuerdos (`Shareables`, hoja de solo lectura para la web)
+
+Una fila por equipo, con nombre único y una columna de fecha por recuerdo:
+
+| Campo lógico | Ejemplo de cabecera propuesta |
+| --- | --- |
+| Nombre único del equipo | `equip` |
+| Fecha de entrega del recuerdo de primera asistencia | `fecha_1` |
+| Fecha de entrega del recuerdo de 10 asistencias | `fecha_10` |
+| Fecha de entrega del recuerdo de 25 asistencias | `fecha_25` |
+| Fecha de entrega del recuerdo de 50 asistencias | `fecha_50` |
+
+La pestaña de Google Sheets se llama `Shareables`. Las cabeceras son una propuesta de contrato, no una afirmación sobre la hoja existente. Una celda vacía significa “sin fecha registrada”. La hoja puede contener solo equipos con alguna fecha; la pantalla debe tratar un equipo ausente como sin entregas registradas. La tabla se mantiene manualmente en Sheets y se expone a la aplicación mediante lectura CSV, igual que las fuentes actuales. Acordar la publicación/visibilidad de esa hoja antes de desplegar.
+
+La implementación obtiene esta URL desde `VITE_SHEET_URL_AWARDS`. Debe ser la URL CSV publicada de solo lectura (formato de Google Sheets `.../pub?gid=...&single=true&output=csv`). Al ser una variable `VITE_`, su valor queda incluido en el cliente y no debe contener credenciales ni considerarse privado. Publicar la pestaña únicamente si se acepta que las fechas registradas sean consultables por quien acceda a la web.
+
+Configuración local: crear `.env.local` en la raíz y añadir `VITE_SHEET_URL_AWARDS=<URL_CSV_PUBLICADA>`. Vite lee esta variable al iniciar; reiniciar el servidor local después de cambiarla. El archivo `.env.local` está excluido de Git.
+
+Configuración de despliegue: definir `VITE_SHEET_URL_AWARDS` en las variables de entorno del proveedor de hosting para cada entorno (preview/producción) y volver a generar/desplegar la aplicación. La URL debe apuntar a la pestaña correcta y sus cabeceras deben coincidir con `equip`, `fecha_1`, `fecha_10`, `fecha_25` y `fecha_50` (también se aceptan cabeceras `team`/`attendee` y `date_1`/`date_10`/`date_25`/`date_50`).
+
+Las fechas deben tener un formato coherente, recomendado `YYYY-MM-DD` o `DD/MM/YYYY`; el agente debe elegir y documentar el formato que se acuerde en la hoja. Mostrar fechas localizadas en la interfaz sin perder el valor original.
+
+El conteo no debe intentar inferir que, por recibir el recuerdo de 25, los recuerdos de 1 y 10 se entregaron. Cada fecha solo confirma la entrega correspondiente.
+
+## Requisitos técnicos para los agentes
+
+- Mantener componentes separados para la experiencia de escritorio, móvil pública y consulta de recuerdos; compartir lógica de datos donde sea razonable.
+- Evitar duplicar fórmulas o reglas de conteo entre vistas. Crear una función de dominio para normalizar nombres y contar asistencias únicas por equipo.
+- Cargar/parsear la tabla de recuerdos mediante una fuente CSV configurable siguiendo el patrón existente; no codificar datos personales en componentes.
+- Resolver el modo por URL de forma explícita y aislada. El parámetro no debe afectar el escritorio ordinario ni romper los enlaces actuales a eventos externos.
+- Mantener una sola aplicación desplegable; no crear un backend solo para esta pantalla de consulta.
+- Asegurar etiquetas accesibles, foco visible, contraste, estados anunciables, tamaños táctiles cómodos y soporte de teclado.
+- No añadir dependencias sin necesidad clara.
+- No modificar la vista de escritorio salvo ajustes imprescindibles de integración, y documentar cualquier desviación antes de aplicarla.
+
+## Secuencia de trabajo sugerida
+
+1. Verificar cabeceras, cobertura histórica, duplicados y publicación de las hojas actuales; acordar cabeceras/formato y permisos de lectura para la hoja de recuerdos.
+2. Proponer un wireframe móvil para la vista estadística y la pantalla de consulta de recuerdos.
+3. Implementar la capa de normalización/conteo y la carga de las tres fuentes.
+4. Implementar y ajustar la vista móvil pública sin cambiar escritorio.
+5. Implementar la pantalla de recuerdos en solo lectura y su acceso por URL.
+6. Revisar visualmente móvil y escritorio, además de casos de datos vacíos, duplicados, errores y estados de carga.
+
+## Criterios de aceptación
+
+- En escritorio se conserva la vista estadística actual y sus interacciones.
+- En móvil se abre automáticamente la experiencia móvil y se puede consultar el mismo conjunto de estadísticas/datos.
+- La navegación y lectura esencial no dependen de scroll horizontal.
+- El parámetro documentado abre la consulta de recuerdos en móvil sin alterar la ruta normal.
+- La búsqueda encuentra el equipo por nombre, tolerando diferencias de mayúsculas/minúsculas y espacios al inicio/final.
+- El número mostrado equivale a pares únicos equipo-evento en la hoja de asistencia, tras excluir filas incompletas.
+- Para cada equipo se muestran separadamente las fechas registradas para 1, 10, 25 y 50 asistencias; las fechas vacías se identifican claramente como no registradas.
+- Un equipo sin fila de recuerdos puede consultarse y se presenta sin entregas registradas.
+- La pantalla no escribe ni modifica ninguna hoja.
+- Los estados de carga, fallo de red y datos inexistentes se distinguen con opciones de reintento cuando corresponda.
+
+## Decisiones aún por cerrar al preparar la implementación
+
+- Confirmar las cabeceras definitivas de `Shareables`.
+- Confirmar el formato de fecha usado para entregas.
+- Obtener la URL CSV publicada de la pestaña `Shareables` y confirmar que puede leerse desde navegador. Si no puede, revisar una alternativa de lectura segura antes de programar; no trasladar secretos al cliente.
+- Validar que el CSV histórico contiene una fila por equipo/evento y revisar duplicados/casos de nombres renombrados.
+- Aprobar el wireframe de la experiencia móvil antes de cerrar el diseño visual.
