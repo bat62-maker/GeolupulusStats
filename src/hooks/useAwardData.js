@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { parseCSV } from '../utils/parseCSV';
 import { parseAwardRecords } from '../utils/awards';
+import { SHEET_URL_AWARDS as DEFAULT_SHEET_URL_AWARDS } from '../utils/constants';
 
-const SHEET_URL_AWARDS = import.meta.env.VITE_SHEET_URL_AWARDS || '';
+const SHEET_URL_AWARDS = import.meta.env.VITE_SHEET_URL_AWARDS || DEFAULT_SHEET_URL_AWARDS;
 
 export const useAwardData = (enabled) => {
   const [records, setRecords] = useState([]);
