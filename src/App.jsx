@@ -36,6 +36,7 @@ import StatCard from './components/StatCard';
 import ExtremeEventCard from './components/ExtremeEventCard';
 import FilterSelect from './components/FilterSelect';
 import MilestoneMedal from './components/MilestoneMedal';
+import MobileExperience from './components/MobileExperience';
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement,
@@ -138,7 +139,8 @@ const App = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans p-4 md:p-8">
+    <>
+    <div className="desktop-dashboard min-h-screen bg-slate-950 text-slate-200 font-sans p-4 md:p-8">
 
       {/* HEADER */}
       <header className="max-w-7xl mx-auto flex flex-col xl:flex-row justify-between items-start xl:items-center mb-12 gap-6">
@@ -422,6 +424,8 @@ const App = () => {
         </main>
       )}
     </div>
+    <MobileExperience events={events} attendanceRecords={attendanceRecords} isLoading={isLoading} error={error} refetch={refetch} />
+    </>
   );
 };
 

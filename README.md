@@ -50,3 +50,7 @@ Cada `git push` farà un nou deploy automàticament.
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Chart.js](https://www.chartjs.org/) + [react-chartjs-2](https://react-chartjs-2.js.org/)
 - [Lucide React](https://lucide.dev/)
+
+## Evolución móvil
+
+La propuesta de experiencia móvil y consulta de recuerdos está documentada en [docs/EVOLUCION_MOVIL.md](docs/EVOLUCION_MOVIL.md). La especificación mantiene la vista de escritorio actual y define la nueva pantalla como consulta de solo lectura.
