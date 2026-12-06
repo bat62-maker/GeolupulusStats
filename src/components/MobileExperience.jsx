@@ -35,7 +35,7 @@ const MobileEventCard = ({ event }) => (
   </a>
 );
 
-const MobileRewardsLookup = ({ attendanceRecords, eventsLoading, eventsError, refetchEvents }) => {
+const MobileRewardsLookup = ({ attendanceRecords, eventsLoading, eventsError, refetchEvents, onBack }) => {
   const { records, isLoading: awardsLoading, error: awardsError, refetch: refetchAwards } = useAwardData(true);
   const [query, setQuery] = useState('');
   const [selectedTeam, setSelectedTeam] = useState('');
@@ -74,14 +74,15 @@ const MobileRewardsLookup = ({ attendanceRecords, eventsLoading, eventsError, re
   return (
     <main className="mobile-page mobile-rewards-page">
       <header className="mobile-topbar">
-        <a href={window.location.pathname} className="mobile-back-link" aria-label="Tornar a les estadístiques"><ChevronLeft size={18} /> Estadístiques</a>
+        <button type="button" onClick={onBack} className="mobile-back-link" aria-label="Tornar a les estadístiques"><ChevronLeft size={18} /> Estadístiques</button>
         <div className="mobile-brand-mark"><span className="mobile-brand-icon"><Gift size={18} /></span><span>Records</span></div>
       </header>
 
       <section className="mobile-content" aria-labelledby="rewards-heading">
         <p className="mobile-eyebrow">Consulta d'equip</p>
         <h1 id="rewards-heading" className="mobile-title">Historial de records</h1>
-        <p className="mobile-subtitle">Busca un equip per consultar les seves assistències i les dates de lliurament.</p>
+        <p className="mobile-subtitle">Busca el teu equip per consultar les assistències i els shareables que ja heu aconseguit.</p>
+        <p className="mobile-claim-note">Si ja heu arribat a una fita, podeu reclamar el shareable corresponent al proper esdeveniment.</p>
 
         <label className="mobile-search-label" htmlFor="team-search">Nom de l'equip</label>
         <div className="mobile-search-wrap">
@@ -149,13 +150,13 @@ const MobileRewardsLookup = ({ attendanceRecords, eventsLoading, eventsError, re
                 const formattedDate = formatDeliveryDate(rawDate);
                 const reached = total >= reward.count;
                 const status = formattedDate
-                  ? { label: formattedDate.startsWith('Data no vàlida:') ? formattedDate : `Lliurat el ${formattedDate}`, style: formattedDate.startsWith('Data no vàlida:') ? 'invalid' : 'delivered' }
+                  ? { label: formattedDate.startsWith('Data no vàlida:') ? formattedDate : `Entregat el ${formattedDate}`, style: formattedDate.startsWith('Data no vàlida:') ? 'invalid' : 'delivered' }
                   : reached
-                    ? { label: 'Pendent de registrar', style: 'pending' }
-                    : { label: 'Fita encara no assolida', style: 'waiting' };
+                    ? { label: 'Disponible — pots reclamar el shareable', style: 'available' }
+                    : { label: 'No disponible — encara no heu arribat a aquesta fita', style: 'unavailable' };
 
                 return (
-                  <div key={reward.count} className="mobile-award-row">
+                  <div key={reward.count} className={`mobile-award-row status-${status.style}`}>
                     <span className={`mobile-award-number mobile-award-${reward.count}`}>{reward.icon}</span>
                     <div className="min-w-0 flex-1">
                       <p className="mobile-award-title">{reward.title}</p>
@@ -166,7 +167,7 @@ const MobileRewardsLookup = ({ attendanceRecords, eventsLoading, eventsError, re
                 );
               })}
             </div>
-            {!selectedAward && <p className="mobile-help-text mt-3">Aquest equip encara no té cap fila a la taula de lliuraments.</p>}
+            {!selectedAward && <p className="mobile-help-text mt-3">Encara no hi ha cap entrega registrada per a aquest equip.</p>}
           </section>
         )}
 
@@ -184,7 +185,7 @@ const MobileExperience = ({ events, attendanceRecords, isLoading, error, refetch
     mediaQuery.addEventListener('change', updateViewport);
     return () => mediaQuery.removeEventListener('change', updateViewport);
   }, []);
-  const isRewardsMode = isMobileViewport && new URLSearchParams(window.location.search).get('modo') === 'recuerdos';
+  const [showRewards, setShowRewards] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
   const [selectedOrganizer, setSelectedOrganizer] = useState('Tots');
   const [selectedAttendee, setSelectedAttendee] = useState('Tots');
@@ -216,13 +217,13 @@ const MobileExperience = ({ events, attendanceRecords, isLoading, error, refetch
   const monthNames = ['Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des'];
   const heatmapYears = [...new Set(filteredEvents.map((event) => event.year))].sort((a, b) => Number(b) - Number(a));
 
-  if (isRewardsMode) return <MobileRewardsLookup attendanceRecords={attendanceRecords} eventsLoading={isLoading} eventsError={error} refetchEvents={refetch} />;
+  if (isMobileViewport && showRewards) return <MobileRewardsLookup attendanceRecords={attendanceRecords} eventsLoading={isLoading} eventsError={error} refetchEvents={refetch} onBack={() => setShowRewards(false)} />;
 
   return (
     <div className="mobile-page mobile-dashboard">
       <header className="mobile-topbar">
         <div className="mobile-brand-mark"><span className="mobile-brand-icon"><Compass size={18} /></span><span>Geo<span className="text-lime-400">Lúpulus</span></span></div>
-        <a className="mobile-quick-link" href={`${window.location.pathname}?modo=recuerdos`} aria-label="Obrir consulta de records"><Gift size={17} /><span>Records</span></a>
+        <button type="button" className="mobile-quick-link" onClick={() => setShowRewards(true)} aria-label="Obrir consulta de shareables"><Gift size={17} /><span>Shareables</span></button>
       </header>
 
       <main className="mobile-content mobile-dashboard-content">

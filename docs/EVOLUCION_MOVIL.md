@@ -8,14 +8,14 @@ Este documento define el objetivo y las decisiones acordadas para una nueva expe
 
 - Mantener intacta la vista web actual en escritorio.
 - En un móvil, mostrar automáticamente una experiencia adaptada a móvil con las mismas estadísticas y datos de asistencia que la web actual.
-- Añadir una pantalla móvil de consulta de recuerdos, abierta mediante un parámetro de URL, para buscar un equipo y consultar sus asistencias y las fechas en que recibió recuerdos.
+- Añadir una pantalla móvil pública de consulta de shareables, accesible desde la navegación móvil, para buscar un equipo y consultar sus asistencias y las fechas de entrega.
 - Mantener todo el mantenimiento de datos en Google Sheets. La web nueva será de solo lectura.
 
 ### Fuera de alcance
 
 - No rediseñar ni cambiar el comportamiento de escritorio.
 - No registrar ni editar entregas desde la web.
-- No añadir autenticación ni presentar el parámetro de URL como una medida de seguridad.
+- No añadir autenticación a la consulta pública de shareables.
 - No cambiar la fuente de asistencia ni deducir asistencias a partir de estadísticas agregadas.
 
 ## Situación actual comprobada en el código
@@ -49,25 +49,25 @@ Usar navegación móvil persistente (por ejemplo, barra inferior) solo si la imp
 
 Filtros, estados de carga, error y reintento deben seguir siendo utilizables con tacto. Las listas extensas deben ofrecer resultados progresivos o una navegación equivalente, sin bloquear la página completa.
 
-### Pantalla de recuerdos
+### Pantalla de shareables
 
-Se abrirá en móvil por un parámetro de URL estable, propuesto como `?modo=recuerdos`. El valor puede ajustarse antes de implementar si el equipo decide usar otro formato, pero debe documentarse y mantenerse estable una vez publicado.
+Se abrirá desde el acceso «Shareables» de la experiencia móvil, sin requerir un parámetro especial ni autenticación. La página puede informar a los equipos que reclamen el shareable cuando hayan alcanzado un hito.
 
 Flujo:
 
 1. Mostrar un campo de búsqueda de equipo al entrar.
 2. Permitir buscar por nombre de equipo, sin distinguir mayúsculas/minúsculas y tolerando espacios exteriores.
 3. Mostrar coincidencias mientras se escribe; nombres exactos y únicos son la identidad de negocio asumida.
-4. Al elegir un equipo, mostrar su nombre, el número de asistencias históricas calculado desde el CSV de asistencias y el historial de recuerdos con sus fechas de entrega.
+4. Al elegir un equipo, mostrar su nombre, el número de asistencias históricas calculado desde el CSV de asistencias y los estados de cada hito: «No disponible» antes de alcanzar el número requerido, «Disponible» al alcanzarlo y «Entregado» cuando conste una fecha.
 5. Si no hay coincidencias, mostrar un estado vacío claro. Si falta el equipo en la tabla de recuerdos, mostrar que no hay entregas registradas, sin confundirlo con un fallo de carga.
 6. Mostrar estados de carga y error por separado para los CSV de estadísticas/asistencias y la tabla de recuerdos; ofrecer reintento.
 7. Ofrecer un control claro para borrar la búsqueda/volver a buscar otro equipo.
 
-La pantalla es de consulta. No debe mostrar controles que parezcan guardar, marcar como entregado o editar datos.
+La pantalla es pública y de consulta. Debe indicar que los equipos pueden reclamar el shareable cuando esté disponible. No debe mostrar controles que parezcan guardar, marcar como entregado o editar datos.
 
 ### Acceso y privacidad
 
-El parámetro es únicamente una ruta cómoda a la pantalla. No es un secreto ni una autorización: aparece en el historial, puede compartirse y no impide que otra persona abra la vista. No poner credenciales ni datos sensibles en el parámetro. La tabla de recuerdos solo debe contener información que el propietario acepte publicar a los visitantes de la aplicación.
+La consulta de shareables es pública y se abre desde la propia navegación móvil. La tabla solo debe contener información que el propietario acepte publicar a los visitantes de la aplicación.
 
 ## Modelo de datos en Google Sheets
 
@@ -110,10 +110,10 @@ El conteo no debe intentar inferir que, por recibir el recuerdo de 25, los recue
 
 ## Requisitos técnicos para los agentes
 
-- Mantener componentes separados para la experiencia de escritorio, móvil pública y consulta de recuerdos; compartir lógica de datos donde sea razonable.
+- Mantener componentes separados para la experiencia de escritorio y móvil; la consulta pública de shareables forma parte de la navegación móvil. Compartir lógica de datos donde sea razonable.
 - Evitar duplicar fórmulas o reglas de conteo entre vistas. Crear una función de dominio para normalizar nombres y contar asistencias únicas por equipo.
 - Cargar/parsear la tabla de recuerdos mediante una fuente CSV configurable siguiendo el patrón existente; no codificar datos personales en componentes.
-- Resolver el modo por URL de forma explícita y aislada. El parámetro no debe afectar el escritorio ordinario ni romper los enlaces actuales a eventos externos.
+- Abrir la consulta pública de shareables desde un control claro de la navegación móvil; no requerir parámetros de URL ni autenticación.
 - Mantener una sola aplicación desplegable; no crear un backend solo para esta pantalla de consulta.
 - Asegurar etiquetas accesibles, foco visible, contraste, estados anunciables, tamaños táctiles cómodos y soporte de teclado.
 - No añadir dependencias sin necesidad clara.
@@ -125,7 +125,7 @@ El conteo no debe intentar inferir que, por recibir el recuerdo de 25, los recue
 2. Proponer un wireframe móvil para la vista estadística y la pantalla de consulta de recuerdos.
 3. Implementar la capa de normalización/conteo y la carga de las tres fuentes.
 4. Implementar y ajustar la vista móvil pública sin cambiar escritorio.
-5. Implementar la pantalla de recuerdos en solo lectura y su acceso por URL.
+5. Implementar la pantalla pública de shareables en solo lectura y su acceso desde la navegación móvil.
 6. Revisar visualmente móvil y escritorio, además de casos de datos vacíos, duplicados, errores y estados de carga.
 
 ## Criterios de aceptación
@@ -133,10 +133,10 @@ El conteo no debe intentar inferir que, por recibir el recuerdo de 25, los recue
 - En escritorio se conserva la vista estadística actual y sus interacciones.
 - En móvil se abre automáticamente la experiencia móvil y se puede consultar el mismo conjunto de estadísticas/datos.
 - La navegación y lectura esencial no dependen de scroll horizontal.
-- El parámetro documentado abre la consulta de recuerdos en móvil sin alterar la ruta normal.
+- La consulta de shareables está accesible desde la navegación móvil sin un parámetro especial.
 - La búsqueda encuentra el equipo por nombre, tolerando diferencias de mayúsculas/minúsculas y espacios al inicio/final.
 - El número mostrado equivale a pares únicos equipo-evento en la hoja de asistencia, tras excluir filas incompletas.
-- Para cada equipo se muestran separadamente las fechas registradas para 1, 10, 25 y 50 asistencias; las fechas vacías se identifican claramente como no registradas.
+- Para cada equipo se muestran los hitos de 1, 10, 25 y 50 asistencias con estados distinguibles por texto y color: no disponible, disponible para reclamar y entregado con fecha.
 - Un equipo sin fila de recuerdos puede consultarse y se presenta sin entregas registradas.
 - La pantalla no escribe ni modifica ninguna hoja.
 - Los estados de carga, fallo de red y datos inexistentes se distinguen con opciones de reintento cuando corresponda.
