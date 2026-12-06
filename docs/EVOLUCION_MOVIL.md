@@ -91,10 +91,10 @@ Una fila por equipo, con nombre único y una columna de fecha por recuerdo:
 | Campo lógico | Ejemplo de cabecera propuesta |
 | --- | --- |
 | Nombre único del equipo | `equip` |
-| Fecha de entrega del recuerdo de primera asistencia | `fecha_1` |
-| Fecha de entrega del recuerdo de 10 asistencias | `fecha_10` |
-| Fecha de entrega del recuerdo de 25 asistencias | `fecha_25` |
-| Fecha de entrega del recuerdo de 50 asistencias | `fecha_50` |
+| Fecha de entrega del recuerdo de primera asistencia | `data_1` |
+| Fecha de entrega del recuerdo de 10 asistencias | `data_10` |
+| Fecha de entrega del recuerdo de 25 asistencias | `data_25` |
+| Fecha de entrega del recuerdo de 50 asistencias | `data_50` |
 
 La pestaña de Google Sheets se llama `Shareables`. Las cabeceras son una propuesta de contrato, no una afirmación sobre la hoja existente. Una celda vacía significa “sin fecha registrada”. La hoja puede contener solo equipos con alguna fecha; la pantalla debe tratar un equipo ausente como sin entregas registradas. La tabla se mantiene manualmente en Sheets y se expone a la aplicación mediante lectura CSV, igual que las fuentes actuales. Acordar la publicación/visibilidad de esa hoja antes de desplegar.
 
@@ -102,7 +102,7 @@ La implementación obtiene esta URL desde `VITE_SHEET_URL_AWARDS`. Debe ser la U
 
 Configuración local: crear `.env.local` en la raíz y añadir `VITE_SHEET_URL_AWARDS=<URL_CSV_PUBLICADA>`. Vite lee esta variable al iniciar; reiniciar el servidor local después de cambiarla. El archivo `.env.local` está excluido de Git.
 
-Configuración de despliegue: definir `VITE_SHEET_URL_AWARDS` en las variables de entorno del proveedor de hosting para cada entorno (preview/producción) y volver a generar/desplegar la aplicación. La URL debe apuntar a la pestaña correcta y sus cabeceras deben coincidir con `equip`, `fecha_1`, `fecha_10`, `fecha_25` y `fecha_50` (también se aceptan cabeceras `team`/`attendee` y `date_1`/`date_10`/`date_25`/`date_50`).
+Configuración de despliegue: definir `VITE_SHEET_URL_AWARDS` en las variables de entorno del proveedor de hosting para cada entorno (preview/producción) y volver a generar/desplegar la aplicación. La URL debe apuntar a la pestaña correcta y sus cabeceras deben incluir `equip` y `data_1`, `data_10`, `data_25`, `data_50`. El lector también acepta `fecha_*` y `date_*` como alias.
 
 Las fechas deben tener un formato coherente, recomendado `YYYY-MM-DD` o `DD/MM/YYYY`; el agente debe elegir y documentar el formato que se acuerde en la hoja. Mostrar fechas localizadas en la interfaz sin perder el valor original.
 

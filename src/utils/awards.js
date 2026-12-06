@@ -19,10 +19,10 @@ export const parseAwardRecords = (rows) => rows
   .map((row) => ({
     team: row.equip || row.team || row.attendee || row.user || row.name || '',
     dates: {
-      1: row.fecha_1 || row.date_1 || '',
-      10: row.fecha_10 || row.date_10 || '',
-      25: row.fecha_25 || row.date_25 || '',
-      50: row.fecha_50 || row.date_50 || '',
+      1: row.data_1 || row.fecha_1 || row.date_1 || '',
+      10: row.data_10 || row.fecha_10 || row.date_10 || '',
+      25: row.data_25 || row.fecha_25 || row.date_25 || '',
+      50: row.data_50 || row.fecha_50 || row.date_50 || '',
     },
   }))
   .filter((record) => normalize(record.team));
